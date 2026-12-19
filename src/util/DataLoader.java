@@ -11,8 +11,10 @@ import model.Customer;
 import model.Parcel;
 
 import java.io.BufferedReader;
-import java.io.FileReader;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,8 +48,38 @@ public final class DataLoader {
      *                                    fields, or holds invalid parcel data
      */
     public static List<Parcel> loadParcels(String filePath) throws IOException, InvalidParcelDataException {
-        // TODO: implement this method as described in the Javadoc above.
-        return null; // placeholder so that the class compiles: replace it
+        List<Parcel> parcels = new ArrayList<>();
+        try (BufferedReader reader = openReader(filePath)) {
+            String line;
+            int lineNumber = 0;
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                if (lineNumber == 1) {
+                    line = stripBom(line);
+                }
+                line = line.trim();
+                if (isIgnorable(line)) {
+                    continue;
+                }
+                String[] fields = splitFields(line);
+                if (fields.length != 6) {
+                    throw new InvalidParcelDataException("Line " + lineNumber
+                            + ": expected 6 fields but found " + fields.length);
+                }
+                try {
+                    parcels.add(new Parcel(fields[0],
+                            Double.parseDouble(fields[1]),
+                            Double.parseDouble(fields[2]),
+                            Double.parseDouble(fields[3]),
+                            Double.parseDouble(fields[4]),
+                            Integer.parseInt(fields[5])));
+                } catch (NumberFormatException e) {
+                    throw new InvalidParcelDataException("Line " + lineNumber
+                            + ": a numeric field is not a valid number");
+                }
+            }
+        }
+        return parcels;
     }
 
     /**
@@ -60,7 +92,60 @@ public final class DataLoader {
      *                     three fields
      */
     public static List<Customer> loadCustomers(String filePath) throws IOException {
-        // TODO: implement this method as described in the Javadoc above.
-        return null; // placeholder so that the class compiles: replace it
+        List<Customer> customers = new ArrayList<>();
+        try (BufferedReader reader = openReader(filePath)) {
+            String line;
+            int lineNumber = 0;
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                if (lineNumber == 1) {
+                    line = stripBom(line);
+                }
+                line = line.trim();
+                if (isIgnorable(line)) {
+                    continue;
+                }
+                String[] fields = splitFields(line);
+                if (fields.length != 3) {
+                    throw new IOException("Line " + lineNumber
+                            + ": expected 3 fields but found " + fields.length);
+                }
+                try {
+                    customers.add(new Customer(Integer.parseInt(fields[0]), fields[1], fields[2]));
+                } catch (IllegalArgumentException e) {
+                    // Covers NumberFormatException (a subclass) and invalid Customer data.
+                    throw new IOException("Line " + lineNumber + ": invalid customer data ("
+                            + e.getMessage() + ")");
+                }
+            }
+        }
+        return customers;
+    }
+
+    /** Opens a UTF-8 reader; throws IOException (e.g. FileNotFoundException) if unreadable. */
+    private static BufferedReader openReader(String filePath) throws IOException {
+        return new BufferedReader(new InputStreamReader(new FileInputStream(filePath), StandardCharsets.UTF_8));
+    }
+
+    /** Removes a leading byte-order mark, which some editors add to UTF-8 files. */
+    private static String stripBom(String line) {
+        if (!line.isEmpty() && line.charAt(0) == '\uFEFF') {
+            return line.substring(1);
+        }
+        return line;
+    }
+
+    /** True for blank lines and comment lines (those starting with '#'). */
+    private static boolean isIgnorable(String trimmedLine) {
+        return trimmedLine.isEmpty() || trimmedLine.startsWith("#");
+    }
+
+    /** Splits on commas, keeping empty fields, and trims each field. */
+    private static String[] splitFields(String line) {
+        String[] fields = line.split(",", -1);
+        for (int i = 0; i < fields.length; i++) {
+            fields[i] = fields[i].trim();
+        }
+        return fields;
     }
 }

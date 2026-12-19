@@ -16,6 +16,7 @@ import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Writes the end-of-day report: collected parcels (and their fees, if
@@ -28,6 +29,9 @@ import java.util.List;
  * exactly the same, single formula.
  */
 public final class ReportWriter {
+
+    /** The pound sign, as an escape so the source compiles under any encoding. */
+    private static final String POUND = "\u00A3";
 
     private ReportWriter() {
         // utility class: no instances
@@ -50,6 +54,61 @@ public final class ReportWriter {
      * @throws IOException if the file cannot be written
      */
     public static void writeReport(String filePath, ParcelMap parcelMap) throws IOException {
-        // TODO: implement this method as described in the Javadoc above.
+        // A short-lived Worker so the report uses the one and only fee formula.
+        Worker feeCalculator = new Worker("ReportWriter");
+        List<Parcel> all = parcelMap.getAllParcels();
+        List<Parcel> uncollected = parcelMap.getUncollectedParcels();
+
+        try (PrintWriter out = new PrintWriter(new OutputStreamWriter(
+                new FileOutputStream(filePath), StandardCharsets.UTF_8))) {
+
+            out.println("=== END OF DAY REPORT ===");
+            out.println();
+
+            out.println("COLLECTED PARCELS:");
+            double totalFees = 0.0;
+            int collectedCount = 0;
+            for (Parcel p : all) {
+                if (p.isCollected()) {
+                    double fee = feeCalculator.calculateFee(p);
+                    totalFees += fee;
+                    collectedCount++;
+                    out.println("  " + p.getId() + " - fee " + POUND + formatMoney(fee));
+                }
+            }
+            if (collectedCount == 0) {
+                out.println("  (none)");
+            }
+            out.println();
+
+            out.println("UNCOLLECTED PARCELS:");
+            for (Parcel p : uncollected) {
+                out.println("  " + p.getId()
+                        + " - weight " + p.getWeight()
+                        + ", dimensions " + p.getLength() + " x " + p.getWidth() + " x " + p.getHeight()
+                        + ", days in depot " + p.getDaysInDepot());
+            }
+            if (uncollected.isEmpty()) {
+                out.println("  (none)");
+            }
+            out.println();
+
+            out.println("SUMMARY:");
+            out.println("Total parcels: " + all.size());
+            out.println("Collected: " + collectedCount);
+            out.println("Uncollected: " + uncollected.size());
+            double roundedTotal = Math.round(totalFees * 100.0) / 100.0;
+            out.println("Total fees collected: " + POUND + formatMoney(roundedTotal));
+
+            out.flush();
+            if (out.checkError()) {
+                throw new IOException("Failed to write report file: " + filePath);
+            }
+        }
+    }
+
+    /** Formats an amount of money with exactly two decimal places. */
+    private static String formatMoney(double amount) {
+        return String.format(Locale.UK, "%.2f", amount);
     }
 }
