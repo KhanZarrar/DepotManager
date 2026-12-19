@@ -20,7 +20,7 @@ public class DepotManagerFrame extends JFrame implements DepotController.DepotLi
 
     private static final long serialVersionUID = 1L;
 
-    private DepotController controller;
+    private transient DepotController controller;
     private final ParcelListPanel parcelListPanel = new ParcelListPanel();
     private final CustomerQueuePanel customerQueuePanel = new CustomerQueuePanel();
     private final ProcessingPanel processingPanel = new ProcessingPanel();
@@ -33,7 +33,22 @@ public class DepotManagerFrame extends JFrame implements DepotController.DepotLi
      * @param controller the application's controller
      */
     public DepotManagerFrame(DepotController controller) {
-        // TODO: implement this constructor as described in the Javadoc above.
+        super("Parcel Collection Depot");
+        this.controller = controller;
+        this.controller.addListener(this);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout(8, 8));
+
+        add(parcelListPanel, BorderLayout.WEST);
+        add(processingPanel, BorderLayout.CENTER);
+        add(customerQueuePanel, BorderLayout.EAST);
+        add(new ControlPanel(controller, processingPanel), BorderLayout.SOUTH);
+
+        onDepotUpdated(); // show the initial state of the model
+        pack();
+        setMinimumSize(getSize());
+        setLocationRelativeTo(null);
     }
 
     /**
@@ -42,6 +57,7 @@ public class DepotManagerFrame extends JFrame implements DepotController.DepotLi
      */
     @Override
     public void onDepotUpdated() {
-        // TODO: implement this method as described in the Javadoc above.
+        parcelListPanel.refresh(controller.getParcelMap());
+        customerQueuePanel.refresh(controller.getCustomerQueue());
     }
 }

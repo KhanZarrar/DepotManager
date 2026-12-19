@@ -25,7 +25,12 @@ public class ParcelListPanel extends JPanel {
      * Creates the panel that lists the parcels awaiting collection.
      */
     public ParcelListPanel() {
-        // TODO: implement this constructor as described in the Javadoc above.
+        setLayout(new BorderLayout());
+        setBorder(BorderFactory.createTitledBorder("Parcels awaiting collection"));
+        parcelList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        parcelList.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        add(new JScrollPane(parcelList), BorderLayout.CENTER);
+        setPreferredSize(new Dimension(300, 360));
     }
 
     /**
@@ -35,6 +40,13 @@ public class ParcelListPanel extends JPanel {
      * @param parcelMap the parcels to display
      */
     public void refresh(ParcelMap parcelMap) {
-        // TODO: implement this method as described in the Javadoc above.
+        listModel.clear();
+        List<Parcel> waiting = parcelMap.getUncollectedSortedByDaysInDepot();
+        for (Parcel parcel : waiting) {
+            listModel.addElement(String.format("%-5s  %5.1f kg  %2d day(s)",
+                    parcel.getId(), parcel.getWeight(), parcel.getDaysInDepot()));
+        }
+        setBorder(BorderFactory.createTitledBorder(
+                "Parcels awaiting collection (" + waiting.size() + ")"));
     }
 }

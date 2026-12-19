@@ -34,7 +34,36 @@ public class ControlPanel extends JPanel {
      * @param controller      the controller that performs the actions
      * @param processingPanel the panel in which to show each processing result
      */
-    public ControlPanel(DepotController controller, ProcessingPanel processingPanel) {
-        // TODO: implement this constructor as described in the Javadoc above.
+    public ControlPanel(final DepotController controller, final ProcessingPanel processingPanel) {
+        setLayout(new FlowLayout(FlowLayout.CENTER, 12, 8));
+        setBorder(BorderFactory.createTitledBorder("Controls"));
+
+        processNextButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                ProcessingResult result = controller.processNextCustomer();
+                processingPanel.showResult(result);
+            }
+        });
+
+        endDayButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    controller.endDay("end_of_day_report.txt", "depot_log.txt");
+                    JOptionPane.showMessageDialog(ControlPanel.this,
+                            "End-of-day report and log written:\n"
+                                    + "  end_of_day_report.txt\n  depot_log.txt",
+                            "Day ended", JOptionPane.INFORMATION_MESSAGE);
+                } catch (java.io.IOException ex) {
+                    JOptionPane.showMessageDialog(ControlPanel.this,
+                            "Could not write the end-of-day files:\n" + ex.getMessage(),
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        });
+
+        add(processNextButton);
+        add(endDayButton);
     }
 }

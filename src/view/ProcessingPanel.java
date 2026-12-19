@@ -23,7 +23,15 @@ public class ProcessingPanel extends JPanel {
      * processing of a customer.
      */
     public ProcessingPanel() {
-        // TODO: implement this constructor as described in the Javadoc above.
+        setLayout(new BorderLayout());
+        setBorder(BorderFactory.createTitledBorder("Most recent processing result"));
+        detailsArea.setEditable(false);
+        detailsArea.setLineWrap(true);
+        detailsArea.setWrapStyleWord(true);
+        detailsArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
+        add(new JScrollPane(detailsArea), BorderLayout.CENTER);
+        setPreferredSize(new Dimension(300, 360));
+        showResult(null);
     }
 
     /**
@@ -34,6 +42,16 @@ public class ProcessingPanel extends JPanel {
      * @param result the result to show (may be null)
      */
     public void showResult(ProcessingResult result) {
-        // TODO: implement this method as described in the Javadoc above.
+        if (result == null) {
+            detailsArea.setText("No customer processed yet.");
+        } else if (result.isSuccess()) {
+            // \u00A3 is the pound sign (escaped so the file compiles under any encoding)
+            detailsArea.setText("Customer: " + result.getCustomer().getName() + "\n"
+                    + "Parcel:   " + result.getParcel().getId() + "\n"
+                    + "Fee:      \u00A3" + String.format(java.util.Locale.UK, "%.2f", result.getFee()));
+        } else {
+            detailsArea.setText("Could not process customer:\n" + result.getMessage());
+        }
+        detailsArea.setCaretPosition(0);
     }
 }
